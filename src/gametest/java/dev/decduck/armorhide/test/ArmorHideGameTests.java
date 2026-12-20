@@ -53,6 +53,7 @@ public class ArmorHideGameTests {
 	public void observersReceiveHiddenEquipment(GameTestHelper helper) {
 		ServerPlayer wearer = helper.makeMockServerPlayerInLevel();
 		ServerPlayer observer = helper.makeMockServerPlayerInLevel();
+		wearer.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.NETHERITE_HELMET));
 		wearer.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
 		wearer.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_SWORD));
 		HiddenArmor.setHidden(wearer, true);
@@ -64,6 +65,7 @@ public class ArmorHideGameTests {
 		List<ClientboundSetEquipmentPacket> received = equipmentPackets(observer);
 		helper.assertTrue(received.size() == 2, "Expected direct and bundled equipment packets, got " + received.size());
 		for (ClientboundSetEquipmentPacket packet : received) {
+			helper.assertTrue(isModelHidden(slot(packet, EquipmentSlot.HEAD)), "Helmet must keep an (unknown) asset so it isn't drawn as a head item");
 			helper.assertTrue(isModelHidden(slot(packet, EquipmentSlot.CHEST)), "Observer should see a model-less chestplate");
 			helper.assertTrue(slot(packet, EquipmentSlot.MAINHAND).is(Items.DIAMOND_SWORD), "Non-armor slots must be untouched");
 		}
@@ -118,6 +120,7 @@ public class ArmorHideGameTests {
 
 	private static ClientboundSetEquipmentPacket equipmentOf(ServerPlayer player) {
 		return new ClientboundSetEquipmentPacket(player.getId(), List.of(
+			Pair.of(EquipmentSlot.HEAD, player.getItemBySlot(EquipmentSlot.HEAD).copy()),
 			Pair.of(EquipmentSlot.CHEST, player.getItemBySlot(EquipmentSlot.CHEST).copy()),
 			Pair.of(EquipmentSlot.MAINHAND, player.getItemBySlot(EquipmentSlot.MAINHAND).copy())
 		));
@@ -136,12 +139,12 @@ public class ArmorHideGameTests {
 
 	private static boolean isModelHidden(ItemStack stack) {
 		Equippable equippable = stack == null ? null : stack.get(DataComponents.EQUIPPABLE);
-		return equippable != null && equippable.assetId().isEmpty();
+		return equippable != null && equippable.assetId().filter(ArmorVisuals.HIDDEN_ASSET::equals).isPresent();
 	}
 
 	private static boolean hasModel(ItemStack stack) {
 		Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
-		return equippable != null && equippable.assetId().isPresent();
+		return equippable != null && equippable.assetId().filter(id -> !id.equals(ArmorVisuals.HIDDEN_ASSET)).isPresent();
 	}
 
 	private static HashedPatchMap.HashGenerator hasher(ServerPlayer player) {

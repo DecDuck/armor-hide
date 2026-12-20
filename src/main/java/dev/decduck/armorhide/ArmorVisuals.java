@@ -11,10 +11,15 @@ import net.minecraft.world.item.equipment.EquipmentAssets;
 import net.minecraft.world.item.equipment.Equippable;
 
 /**
- * Produces client-facing copies of armor with no equipment model, and reverses that
- * when a creative client echoes such a copy back to the server.
+ * Produces client-facing copies of armor whose equipment asset doesn't exist, and reverses
+ * that when a creative client echoes such a copy back to the server.
+ *
+ * <p>The asset is swapped for an unknown one rather than removed: with no asset, the client
+ * draws head-slot items as a floating item model instead of skipping them.
  */
 public final class ArmorVisuals {
+	public static final ResourceKey<EquipmentAsset> HIDDEN_ASSET =
+		ResourceKey.create(EquipmentAssets.ROOT_ID, Identifier.fromNamespaceAndPath(ArmorHide.MOD_ID, "hidden"));
 	private static final String MARKER = "armor_hide:asset_id";
 
 	private ArmorVisuals() {
@@ -22,13 +27,13 @@ public final class ArmorVisuals {
 
 	public static ItemStack hide(ItemStack stack) {
 		Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
-		if (equippable == null || equippable.assetId().isEmpty()) {
+		if (equippable == null || equippable.assetId().isEmpty() || equippable.assetId().get().equals(HIDDEN_ASSET)) {
 			return stack;
 		}
 
 		String assetId = equippable.assetId().get().identifier().toString();
 		ItemStack copy = stack.copy();
-		copy.set(DataComponents.EQUIPPABLE, withAsset(equippable, Optional.empty()));
+		copy.set(DataComponents.EQUIPPABLE, withAsset(equippable, Optional.of(HIDDEN_ASSET)));
 		CustomData.update(DataComponents.CUSTOM_DATA, copy, tag -> tag.putString(MARKER, assetId));
 		return copy;
 	}
