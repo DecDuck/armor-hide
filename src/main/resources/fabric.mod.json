@@ -1,0 +1,23 @@
+{
+	"schemaVersion": 1,
+	"id": "armor_hide",
+	"version": "${version}",
+	"name": "Armor Hide",
+	"description": "Server-side /armor hide|show|toggle. Hides worn armor models via packet rewriting while keeping full protection.",
+	"license": "MIT",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"dev.decduck.armorhide.ArmorHide"
+		]
+	},
+	"mixins": [
+		"armor_hide.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": ">=26.4 <26.5",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
